@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zone New Verify V1.0.0 - IPTV Account Authenticator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                            950: '#052e16',
+                        },
+                        darkBg: '#0a0f0d',
+                        darkCard: '#0f1a14',
+                        darkBorder: '#1a2f20'
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='%2322c55e' d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z'/%3e%3c/svg%3e">
+
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0a0f0d;
+            color: #f0fdf4;
+        }
+        
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #0f1a14;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: #166534;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background-color: #22c55e;
+        }
+
+        /* Custom glow borders */
+        .card-glow:hover {
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.15);
+            border-color: #22c55e;
+        }
+        .working-glow {
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.1);
+        }
+        .failed-glow {
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.1);
+        }
+
+        /* Dynamic keyframes */
+        @keyframes subtle-pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(0.97); }
+        }
+        .pulse-active {
+            animation: subtle-pulse 2s infinite ease-in-out;
+        }
+
+        /* Loading spinner */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 md:p-6 lg:p-8 custom-scroll">
+
+    <!-- Top Navigation Bar / Header -->
+    <header class="w-full max-w-[1700px] mx-auto mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-[#1a2f20] pb-4" role="banner">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-green-600 to-emerald-600 flex items-center justify-center shadow-lg shadow-green-500/20" aria-hidden="true">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-2xl font-bold tracking-tight text-white">Zone New Verify</h1>
+                    <span class="text-xs bg-green-500/10 text-green-400 border border-green-500/25 px-2 py-0.5 rounded-full font-medium" aria-label="Version 1.0.0">V1.0.0</span>
+                </div>
+                <p class="text-xs text-[#86efac]">Next-gen IPTV account authentication verifier</p>
+            </div>
+        </div>
+        
+        <!-- Shortcuts & Controls Quick Info -->
+        <nav class="flex flex-wrap items-center gap-3 text-xs text-[#86efac]" aria-label="Keyboard shortcuts">
+            <span class="border border-[#1a2f20] bg-[#0f1a14] px-2.5 py-1 rounded-md"><kbd class="text-white font-semibold">Ctrl+Enter</kbd> Verify</span>
+            <span class="border border-[#1a2f20] bg-[#0f1a14] px-2.5 py-1 rounded-md"><kbd class="text-white font-semibold">Esc</kbd> Clear</span>
+        </nav>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="w-full max-w-[1700px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start flex-1" role="main">
+        
+        <!-- LEFT COLUMN: Control Desk & Stats (Lg: col-span-5) -->
+        <section class="lg:col-span-5 flex flex-col gap-6" aria-labelledby="controls-heading">
+            
+            <!-- Setup & Input Card -->
+            <div id="controlsCard" class="bg-[#0f1a14] border border-[#1a2f20] rounded-2xl p-5 shadow-xl transition-all">
+                <h2 id="controls-heading" class="text-md font-semibold text-[#dcfce7] mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    IPTV Credentials
+                </h2>
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="hostInput" class="block text-xs font-semibold text-[#86efac] uppercase tracking-wider mb-1.5">Server URL</label>
+                        <input type="text" id="hostInput" class="w-full bg-[#0a0f0d] border border-[#1a2f20] text-[#f0fdf4] text-sm py-2.5 px-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent code-font placeholder-[#166534]" placeholder="http://your-iptv-server.com:8080">
+                    </div>
+                    <div>
+                        <label for="usernameInput" class="block text-xs font-semibold text-[#86efac] uppercase tracking-wider mb-1.5">Username</label>
+                        <input type="text" id="usernameInput" class="w-full bg-[#0a0f0d] border border-[#1a2f20] text-[#f0fdf4] text-sm py-2.5 px-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent code-font placeholder-[#166534]" placeholder="Enter username">
+                    </div>
+                    <div>
+                        <label for="passwordInput" class="block text-xs font-semibold text-[#86efac] uppercase tracking-wider mb-1.5">Password</label>
+                        <input type="password" id="passwordInput" class="w-full bg-[#0a0f0d] border border-[#1a2f20] text-[#f0fdf4] text-sm py-2.5 px-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent code-font placeholder-[#166534]" placeholder="Enter password">
+                    </div>
+                </div>
+
+                <!-- Action Button Group -->
+                <div class="flex gap-3 mt-5" role="group" aria-label="Control actions">
+                    <button id="verifyBtn" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg shadow-green-600/10 flex items-center justify-center gap-2 transition-all transform active:scale-[0.98]">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                        Verify Account
+                    </button>
+                    <button id="clearBtn" class="bg-[#0f1a14] hover:bg-[#1a2f20] border border-[#1a2f20] text-[#86efac] font-bold py-2.5 px-4 rounded-xl transition-all">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="bg-[#0f1a14] border border-[#1a2f20] rounded-2xl p-5 shadow-xl hidden">
+                <div class="flex items-center gap-3">
+                    <div class="w-6 h-6 border-2 border-green-500/20 border-t-green-500 rounded-full spinner"></div>
+                    <span class="text-sm text-[#86efac] font-medium">Verifying credentials...</span>
+                </div>
+            </div>
+
+            <!-- Result Display -->
+            <div id="resultCard" class="bg-[#0f1a14] border border-[#1a2f20] rounded-2xl p-5 shadow-xl hidden">
+                <div class="flex items-center gap-2 mb-4">
+                    <div id="statusIcon" class="w-8 h-8 rounded-full flex items-center justify-center"></div>
+                    <div>
+                        <h3 id="statusTitle" class="text-lg font-bold text-white"></h3>
+                        <p id="statusSubtitle" class="text-xs text-[#86efac]"></p>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="bg-[#0a0f0d] rounded-lg p-3 border border-[#1a2f20]">
+                        <div class="text-[10px] text-[#86efac] uppercase tracking-wider mb-1">Account Status</div>
+                        <div id="accountStatus" class="text-sm font-bold text-white"></div>
+                    </div>
+                    <div class="bg-[#0a0f0d] rounded-lg p-3 border border-[#1a2f20]">
+                        <div class="text-[10px] text-[#86efac] uppercase tracking-wider mb-1">Expiration Date</div>
+                        <div id="expiryDate" class="text-sm font-bold text-white code-font"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-[#0a0f0d] rounded-lg p-3 border border-[#1a2f20]">
+                            <div class="text-[10px] text-[#86efac] uppercase tracking-wider mb-1">Active Connections</div>
+                            <div id="activeConnections" class="text-sm font-bold text-white code-font"></div>
+                        </div>
+                        <div class="bg-[#0a0f0d] rounded-lg p-3 border border-[#1a2f20]">
+                            <div class="text-[10px] text-[#86efac] uppercase tracking-wider mb-1">Max Connections</div>
+                            <div id="maxConnections" class="text-sm font-bold text-white code-font"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Display -->
+            <div id="errorCard" class="bg-[#0f1a14] border border-red-900/50 rounded-2xl p-5 shadow-xl hidden">
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-red-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-red-400">Verification Failed</h3>
+                </div>
+                <p id="errorMessage" class="text-sm text-[#86efac]"></p>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: Information & Details (Lg: col-span-7) -->
+        <section class="lg:col-span-7 flex flex-col gap-6" aria-labelledby="info-heading">
+
+            <!-- Information Card -->
+            <div id="infoCard" class="bg-[#0f1a14] border border-[#1a2f20] rounded-2xl p-5 shadow-xl">
+                <h2 id="info-heading" class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    About Zone New Verify
+                </h2>
+                
+                <div class="space-y-4 text-sm text-[#86efac]">
+                    <p>
+                        <strong class="text-white">Zone New Verify</strong> is a next-generation IPTV account authentication tool that verifies Xtream Codes credentials in real-time.
+                    </p>
+                    
+                    <div class="bg-[#0a0f0d] rounded-lg p-4 border border-[#1a2f20]">
+                        <h3 class="text-xs font-bold text-white uppercase tracking-wider mb-3">Features</h3>
+                        <ul class="space-y-2">
+                            <li class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 0111.414 0z" clip-rule="evenodd"></path></svg>
+                                <span>Real-time credential verification</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                <span>Account status and expiration tracking</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                <span>Connection limits monitoring</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                <span>Cloudflare Pages serverless backend</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                <span>Modern dark green theme with high contrast</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-[#0a0f0d] rounded-lg p-4 border border-[#1a2f20]">
+                        <h3 class="text-xs font-bold text-white uppercase tracking-wider mb-3">How It Works</h3>
+                        <ol class="space-y-2 list-decimal pl-4">
+                            <li>Enter your IPTV server URL, username, and password</li>
+                            <li>Click "Verify Account" to check credentials</li>
+                            <li>View account status, expiration, and connection limits</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technical Info -->
+            <div class="bg-[#0f1a14] border border-[#1a2f20] rounded-2xl p-5 shadow-xl">
+                <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                    Technical Information
+                </h3>
+                <div class="text-xs text-[#86efac] space-y-2">
+                    <p><strong class="text-white">Backend:</strong> Cloudflare Pages Functions (V8 Serverless Runtime)</p>
+                    <p><strong class="text-white">Frontend:</strong> Vanilla HTML5 + Tailwind CSS</p>
+                    <p><strong class="text-white">Protocol:</strong> Xtream Codes Player API</p>
+                    <p><strong class="text-white">Version:</strong> 1.0.0</p>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Toast Notification Popup -->
+    <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 translate-y-10 opacity-0 pointer-events-none transition-all duration-300 bg-[#0f1a14] border border-[#1a2f20] text-[#f0fdf4] px-4 py-2.5 rounded-full text-xs font-semibold shadow-2xl z-50 flex items-center gap-2">
+        <span id="toastIcon">💡</span>
+        <span id="toastMsg">Action recorded</span>
+    </div>
+
+    <!-- MAIN APP SCRIPT -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // UI References
+            const ui = {
+                hostInput: document.getElementById('hostInput'),
+                usernameInput: document.getElementById('usernameInput'),
+                passwordInput: document.getElementById('passwordInput'),
+                verifyBtn: document.getElementById('verifyBtn'),
+                clearBtn: document.getElementById('clearBtn'),
+                loadingState: document.getElementById('loadingState'),
+                resultCard: document.getElementById('resultCard'),
+                errorCard: document.getElementById('errorCard'),
+                statusIcon: document.getElementById('statusIcon'),
+                statusTitle: document.getElementById('statusTitle'),
+                statusSubtitle: document.getElementById('statusSubtitle'),
+                accountStatus: document.getElementById('accountStatus'),
+                expiryDate: document.getElementById('expiryDate'),
+                activeConnections: document.getElementById('activeConnections'),
+                maxConnections: document.getElementById('maxConnections'),
+                errorMessage: document.getElementById('errorMessage'),
+                toast: document.getElementById('toast'),
+                toastMsg: document.getElementById('toastMsg'),
+                toastIcon: document.getElementById('toastIcon')
+            };
+
+            // State
+            const state = {
+                isLoading: false,
+                currentResult: null
+            };
+
+            // Focus on start
+            ui.hostInput.focus();
+
+            // Keyboard shortcuts
+            window.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    e.preventDefault();
+                    verifyCredentials();
+                }
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    clearForm();
+                }
+            });
+
+            // Event listeners
+            ui.verifyBtn.addEventListener('click', verifyCredentials);
+            ui.clearBtn.addEventListener('click', clearForm);
+
+            // Verify credentials function
+            async function verifyCredentials() {
+                const host = ui.hostInput.value.trim();
+                const username = ui.usernameInput.value.trim();
+                const password = ui.passwordInput.value.trim();
+
+                // Validation
+                if (!host || !username || !password) {
+                    showToast('Please fill in all fields', '⚠️');
+                    return;
+                }
+
+                // Sanitize host URL
+                let sanitizedHost = host;
+                if (!sanitizedHost.startsWith('http://') && !sanitizedHost.startsWith('https://')) {
+                    sanitizedHost = `http://${sanitizedHost}`;
+                }
+
+                // Show loading state
+                state.isLoading = true;
+                ui.loadingState.classList.remove('hidden');
+                ui.resultCard.classList.add('hidden');
+                ui.errorCard.classList.add('hidden');
+                ui.verifyBtn.disabled = true;
+                ui.verifyBtn.classList.add('opacity-50');
+
+                try {
+                    // Call Cloudflare Pages Function
+                    const response = await fetch('/api/verify', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            host: sanitizedHost,
+                            username: username,
+                            password: password
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && data.success) {
+                        displayResult(data.data);
+                        showToast('Verification successful', '✅');
+                    } else {
+                        displayError(data.error || 'Verification failed');
+                        showToast('Verification failed', '❌');
+                    }
+                } catch (error) {
+                    displayError('Network error. Please try again.');
+                    showToast('Network error', '🔴');
+                } finally {
+                    state.isLoading = false;
+                    ui.loadingState.classList.add('hidden');
+                    ui.verifyBtn.disabled = false;
+                    ui.verifyBtn.classList.remove('opacity-50');
+                }
+            }
+
+            // Display result
+            function displayResult(data) {
+                ui.resultCard.classList.remove('hidden');
+                ui.errorCard.classList.add('hidden');
+
+                // Status icon and title
+                if (data.auth === 1 && data.status === 'Active') {
+                    ui.statusIcon.className = 'w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center';
+                    ui.statusIcon.innerHTML = '<svg class="w-5 h-5 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>';
+                    ui.statusTitle.textContent = 'Account Active';
+                    ui.statusSubtitle.textContent = 'Credentials are valid';
+                    ui.accountStatus.textContent = 'Active';
+                    ui.accountStatus.className = 'text-sm font-bold text-green-400';
+                } else {
+                    ui.statusIcon.className = 'w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center';
+                    ui.statusIcon.innerHTML = '<svg class="w-5 h-5 text-red-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>';
+                    ui.statusTitle.textContent = 'Account Inactive';
+                    ui.statusSubtitle.textContent = 'Credentials are invalid or expired';
+                    ui.accountStatus.textContent = data.status || 'Inactive';
+                    ui.accountStatus.className = 'text-sm font-bold text-red-400';
+                }
+
+                // Expiry date
+                if (data.exp_date && data.exp_date > 0) {
+                    const expiryDate = new Date(data.exp_date * 1000);
+                    ui.expiryDate.textContent = expiryDate.toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    });
+                } else {
+                    ui.expiryDate.textContent = 'Lifetime';
+                }
+
+                // Connections
+                ui.activeConnections.textContent = data.active_cons || '0';
+                ui.maxConnections.textContent = data.max_connections || 'Unlimited';
+            }
+
+            // Display error
+            function displayError(message) {
+                ui.errorCard.classList.remove('hidden');
+                ui.resultCard.classList.add('hidden');
+                ui.errorMessage.textContent = message;
+            }
+
+            // Clear form
+            function clearForm() {
+                ui.hostInput.value = '';
+                ui.usernameInput.value = '';
+                ui.passwordInput.value = '';
+                ui.resultCard.classList.add('hidden');
+                ui.errorCard.classList.add('hidden');
+                ui.hostInput.focus();
+                showToast('Form cleared', '🧹');
+            }
+
+            // Show toast notification
+            function showToast(message, icon = '💡') {
+                ui.toastMsg.textContent = message;
+                ui.toastIcon.textContent = icon;
+                ui.toast.classList.remove('translate-y-10', 'opacity-0');
+                ui.toast.classList.add('translate-y-0', 'opacity-100');
+
+                setTimeout(() => {
+                    ui.toast.classList.remove('translate-y-0', 'opacity-100');
+                    ui.toast.classList.add('translate-y-10', 'opacity-0');
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
